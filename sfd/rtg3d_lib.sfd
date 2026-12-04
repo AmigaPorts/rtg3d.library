@@ -1,0 +1,15 @@
+* SPDX-License-Identifier: MPL-2.0
+* Public 68k registry vectors. Card callbacks are defined in rtg3d/driver.h.
+==id $Id: rtg3d_lib.sfd $
+==base _RTG3DBase
+==basetype struct Library *
+==libname rtg3d.library
+==include <exec/types.h>
+==include <rtg3d/driver.h>
+==bias 30
+==public
+LONG RTG3DRegisterProvider(const struct RTG3DProvider *provider) (a0)
+LONG RTG3DUnregisterProvider(const struct RTG3DProvider *provider) (a0)
+LONG RTG3DOpen(const struct RTG3DOpenInfo *info,struct RTG3DBinding *binding) (a0,a1)
+VOID RTG3DClose(struct RTG3DBinding *binding) (a0)
+==end
