@@ -17,6 +17,12 @@
 
 #define RTG3D_CAP_DEPTH_STENCIL (1UL << 0)
 #define RTG3D_CAP_COMPUTE (1UL << 1)
+#define RTG3D_CAP_DEPTH_BIAS (1UL << 2)
+#define RTG3D_CAP_SHADER_VALIDATION (1UL << 3)
+#define RTG3D_CAP_DRAWABLE_READBACK (1UL << 4)
+#define RTG3D_CAP_IMAGE_TARGET (1UL << 5)
+
+#define RTG3D_DEFAULT_DRAWABLE 0UL
 
 #define RTG3D_BUFFER 1
 #define RTG3D_IMAGE 2
@@ -39,6 +45,7 @@
 #define RTG3D_RASTER_STENCIL (1UL << 3)
 #define RTG3D_RASTER_CULL (1UL << 4)
 #define RTG3D_RASTER_BLEND (1UL << 5)
+#define RTG3D_RASTER_DEPTH_BIAS (1UL << 6)
 
 struct BitMap;
 
@@ -121,6 +128,14 @@ struct RTG3DRect {
     ULONG height;
 };
 
+/* A null target selects the default drawable. RTG3D_CAP_IMAGE_TARGET permits
+ * one color attachment consisting of a one-level RTG3D_IMAGE with GL_RGBA8
+ * format. Pass its handle in colors[0], set colorCount to one and set
+ * depthStencil to zero. Draws, clears, sampling, upload and synchronous
+ * readback share the same image contents in submission order. RGBA8
+ * transfers use a lower-left origin and bottom-up rows. A draw must not
+ * sample its own attachment. Submitted work retains resources until it
+ * retires, even when the caller destroys a handle. */
 struct RTG3DTarget {
     const RTG3DHandle* colors;
     ULONG colorCount;
@@ -157,6 +172,15 @@ struct RTG3DRasterState {
     ULONG blendEquationAlpha;
     float blendColor[4];
     ULONG colorWriteMask;
+};
+
+/* Optional tail for providers advertising RTG3D_CAP_DEPTH_BIAS. Set the depth
+ * bias flag and use the full size in raster.size. Factor scales the depth
+ * slope and units scale the depth buffer's minimum resolution. */
+struct RTG3DDepthBiasRaster {
+    struct RTG3DRasterState raster;
+    float factor;
+    float units;
 };
 
 struct RTG3DVertexAttrib {
@@ -257,6 +281,9 @@ struct RTG3DPresentInfo {
     RTG3DFence after;
 };
 
+/* Callers serialize operations on a binding, including close. A provider may
+ * receive calls on different bindings concurrently and owns synchronization
+ * for hardware and allocations shared by those bindings. */
 struct RTG3DOperations {
     ULONG size;
     ULONG abiVersion;
@@ -266,6 +293,14 @@ struct RTG3DOperations {
     LONG (*createResource)(APTR context, const struct RTG3DResourceInfo* info, RTG3DHandle* resource);
     VOID (*destroyResource)(APTR context, RTG3DHandle resource);
     LONG (*upload)(APTR context, const struct RTG3DTransfer* transfer);
+    /* With RTG3D_CAP_DRAWABLE_READBACK, RTG3D_DEFAULT_DRAWABLE reads the
+     * context's current color surface in order after submitted work.
+     * Use zero offset and level, and a nonempty in-bounds rectangle with
+     * its origin at the lower left. Rows run from bottom to top in RGBA8
+     * byte order with opaque alpha for surfaces without an alpha channel.
+     * rowBytes is the distance between row starts and byteCount includes
+     * the last pixel. Completion is synchronous. Padding, destination
+     * bytes on failure and the presented bitmap are left untouched. */
     LONG (*readback)(APTR context, const struct RTG3DTransfer* transfer);
     LONG (*createProgram)(APTR context, const struct RTG3DProgramInfo* info, RTG3DHandle* program);
     VOID (*destroyProgram)(APTR context, RTG3DHandle program);
@@ -275,6 +310,17 @@ struct RTG3DOperations {
     LONG (*poll)(APTR context, RTG3DFence fence);
     LONG (*wait)(APTR context, RTG3DFence fence);
     LONG (*present)(APTR context, const struct RTG3DPresentInfo* info, RTG3DFence* fence);
+};
+
+/* Providers advertising shader validation set base.size to the extended size.
+ * Validation compiles one stage without linking a program. It returns RTG3D_OK
+ * for a valid stage and RTG3D_INVALID if the compiler rejects it. A nonempty
+ * diagnostic buffer receives a terminated string. Pass NULL with size zero to
+ * discard diagnostics. */
+struct RTG3DShaderOperations {
+    struct RTG3DOperations base;
+    LONG (*validateShader)(APTR context, const struct RTG3DShaderSource* source, ULONG glslVersion,
+        char* log, ULONG logSize);
 };
 
 struct RTG3DProvider {

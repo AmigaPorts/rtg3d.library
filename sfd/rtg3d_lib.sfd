@@ -12,4 +12,5 @@ LONG RTG3DRegisterProvider(const struct RTG3DProvider *provider) (a0)
 LONG RTG3DUnregisterProvider(const struct RTG3DProvider *provider) (a0)
 LONG RTG3DOpen(const struct RTG3DOpenInfo *info,struct RTG3DBinding *binding) (a0,a1)
 VOID RTG3DClose(struct RTG3DBinding *binding) (a0)
+LONG RTG3DQueryMode(ULONG modeID) (d0)
 ==end

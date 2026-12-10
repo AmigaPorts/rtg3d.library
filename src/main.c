@@ -117,6 +117,11 @@ static struct ProviderEntry* findProvider(struct Registry* registry, APTR boardM
     return NULL;
 }
 
+static ULONG providerBoardNumber(const struct RTG3DProvider* provider)
+{
+    return provider->size >= sizeof(*provider) ? provider->boardNumber : RTG3D_BOARD_UNKNOWN;
+}
+
 static LONG registerProvider(const struct RTG3DProvider* provider asm("a0"), struct Registry* registry asm("a6"))
 {
     if (!provider || provider->size < offsetof(struct RTG3DProvider, boardNumber) ||
@@ -215,8 +220,8 @@ static struct ProviderEntry* acquireProvider(struct Registry* registry, const st
     ObtainSemaphore(&registry->lock);
     struct ProviderEntry* entry = findProvider(registry, boardMemoryBase);
 
-    if (entry && boardNumber != RTG3D_BOARD_UNKNOWN && entry->provider->size >= sizeof(*entry->provider)) {
-        ULONG expected = entry->provider->boardNumber;
+    if (entry && boardNumber != RTG3D_BOARD_UNKNOWN) {
+        ULONG expected = providerBoardNumber(entry->provider);
         if (expected != RTG3D_BOARD_UNKNOWN && expected != boardNumber) {
             entry = NULL;
         }
@@ -301,9 +306,56 @@ static VOID closeBinding(struct RTG3DBinding* binding asm("a0"), struct Registry
     FreeMem(lease, sizeof(*lease));
 }
 
+static LONG queryMode(ULONG modeID asm("d0"), struct Registry* registry asm("a6"))
+{
+    if (modeID == (ULONG)INVALID_ID) {
+        return RTG3D_INVALID;
+    }
+
+    struct ExecBase* SysBase = registry->exec;
+    struct Library* P96Base = OpenLibrary("Picasso96API.library", 2);
+
+    if (!P96Base) {
+        return RTG3D_NO_PROVIDER;
+    }
+
+    BOOL isPicasso96 = p96GetModeIDAttr(modeID, P96IDA_ISP96) != 0;
+    ULONG boardNumber = isPicasso96 ? p96GetModeIDAttr(modeID, P96IDA_BOARDNUMBER) : RTG3D_BOARD_UNKNOWN;
+    CloseLibrary(P96Base);
+
+    if (!isPicasso96) {
+        return RTG3D_INVALID;
+    }
+    if (boardNumber == RTG3D_BOARD_UNKNOWN) {
+        return RTG3D_UNSUPPORTED;
+    }
+
+    LONG status = RTG3D_NO_PROVIDER;
+    BOOL hasUnknown = FALSE;
+    ObtainSemaphore(&registry->lock);
+
+    for (struct Node* node = registry->providers.lh_Head; node->ln_Succ; node = node->ln_Succ) {
+        const struct ProviderEntry* entry = (APTR)node;
+        ULONG candidate = providerBoardNumber(entry->provider);
+
+        if (candidate == boardNumber) {
+            if (status == RTG3D_OK) {
+                status = RTG3D_UNSUPPORTED;
+                break;
+            }
+            status = RTG3D_OK;
+        } else if (candidate == RTG3D_BOARD_UNKNOWN) {
+            hasUnknown = TRUE;
+        }
+    }
+
+    ReleaseSemaphore(&registry->lock);
+    return hasUnknown && status == RTG3D_NO_PROVIDER ? RTG3D_UNSUPPORTED : status;
+}
+
 static const APTR vectors[] = {
     openLib, closeLib, expungeLib, reserved,
-    registerProvider, unregisterProvider, openBinding, closeBinding,
+    registerProvider, unregisterProvider, openBinding, closeBinding, queryMode,
     (APTR)-1
 };
 

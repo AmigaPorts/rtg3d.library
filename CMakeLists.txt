@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 cmake_minimum_required(VERSION 3.14.0)
-project(rtg3d.library LANGUAGES C VERSION 1.0)
+project(rtg3d.library LANGUAGES C VERSION 1.1)
 
 set(CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 include(CPM-init)
@@ -33,6 +33,14 @@ check_rom(rtg3d.library rtg3d.library)
 add_executable(RTG3DRegistryTest EXCLUDE_FROM_ALL tests/registry.c)
 target_compile_options(RTG3DRegistryTest PRIVATE -Os -m68040 -Wall -Wextra -Werror -Wno-unused-parameter)
 target_link_libraries(RTG3DRegistryTest PRIVATE rtg3d)
+
+add_executable(RTG3DDrawableTest EXCLUDE_FROM_ALL tests/drawable.c)
+target_compile_options(RTG3DDrawableTest PRIVATE -Os -m68040 -Wall -Wextra -Werror)
+target_link_libraries(RTG3DDrawableTest PRIVATE rtg3d)
+
+add_executable(RTG3DImageTargetTest EXCLUDE_FROM_ALL tests/image_target.c)
+target_compile_options(RTG3DImageTargetTest PRIVATE -Os -m68040 -Wall -Wextra -Werror)
+target_link_libraries(RTG3DImageTargetTest PRIVATE rtg3d)
 
 enable_testing()
 add_test(NAME rtg3d_abi COMMAND "${CMAKE_COMMAND}"
