@@ -48,7 +48,7 @@ add_test(NAME rtg3d_abi COMMAND "${CMAKE_COMMAND}"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_abi.cmake")
 
 install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/rtg3d.library" DESTINATION Libs)
-install(FILES include/rtg3d/driver.h DESTINATION include/rtg3d)
+install(FILES include/rtg3d/driver.h include/rtg3d/window.h DESTINATION include/rtg3d)
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/include/" DESTINATION include)
 install(FILES sfd/rtg3d_lib.sfd DESTINATION Developer/sfd)
 install(FILES LICENSE README.md DESTINATION Documentation/rtg3d.library)
