@@ -22,13 +22,21 @@
 #define RTG3D_CAP_DRAWABLE_READBACK (1UL << 4)
 #define RTG3D_CAP_IMAGE_TARGET (1UL << 5)
 #define RTG3D_CAP_CUBE_MAP (1UL << 6)
+#define RTG3D_CAP_S3TC (1UL << 7)
 
 #define RTG3D_DEFAULT_DRAWABLE 0UL
 
 #define RTG3D_BUFFER 1
 #define RTG3D_IMAGE 2
 
-/* RTG3D_CAP_CUBE_MAP permits a sampled RGBA8 cube with six square faces.
+/* RTG3D_CAP_S3TC permits sampled images with GL compressed formats
+ * RGB DXT1, RGBA DXT1, DXT3 and DXT5 (0x83f0 through 0x83f3).
+ * Transfer one complete level at a time. Width and height are in texels,
+ * rowBytes is the stride between rows of 4x4 blocks. Include the last
+ * block even for dimensions smaller than four. */
+
+/* RTG3D_CAP_CUBE_MAP permits a sampled RGBA8 cube with six square faces,
+ * and compressed faces when RTG3D_CAP_S3TC is also present.
  * Each face has the same mip chain. RTG3DTransfer.offset selects the face
  * in GL order (+X, -X, +Y, -Y, +Z, -Z). The level and rectangle are
  * relative to that face. Bind the entire resource to a samplerCube. */
