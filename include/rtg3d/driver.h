@@ -21,11 +21,18 @@
 #define RTG3D_CAP_SHADER_VALIDATION (1UL << 3)
 #define RTG3D_CAP_DRAWABLE_READBACK (1UL << 4)
 #define RTG3D_CAP_IMAGE_TARGET (1UL << 5)
+#define RTG3D_CAP_CUBE_MAP (1UL << 6)
 
 #define RTG3D_DEFAULT_DRAWABLE 0UL
 
 #define RTG3D_BUFFER 1
 #define RTG3D_IMAGE 2
+
+/* RTG3D_CAP_CUBE_MAP permits a sampled RGBA8 cube with six square faces.
+ * Each face has the same mip chain. RTG3DTransfer.offset selects the face
+ * in GL order (+X, -X, +Y, -Y, +Z, -Z). The level and rectangle are
+ * relative to that face. Bind the entire resource to a samplerCube. */
+#define RTG3D_CUBE_MAP 3
 
 #define RTG3D_CLEAR 1
 #define RTG3D_DRAW 2
