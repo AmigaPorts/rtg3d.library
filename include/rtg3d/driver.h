@@ -24,6 +24,11 @@
 #define RTG3D_CAP_CUBE_MAP (1UL << 6)
 #define RTG3D_CAP_S3TC (1UL << 7)
 
+/* A one-level GL_DEPTH_COMPONENT16 (0x81a5) image can be sampled or
+ * bound as the sole attachment via RTG3DTarget.depthStencil. Transfer
+ * complete levels as native ULONGs with the depth in the low 16 bits. */
+#define RTG3D_CAP_DEPTH16_IMAGE (1UL << 8)
+
 #define RTG3D_DEFAULT_DRAWABLE 0UL
 
 #define RTG3D_BUFFER 1
@@ -93,6 +98,13 @@ struct RTG3DResourceInfo {
     ULONG height;
     ULONG levels;
     ULONG format;
+};
+
+/* Depth textures return (D,D,D,1) by default. Request (D,0,0,1) for
+ * red-channel sampling by passing the full size in image.size. */
+struct RTG3DDepthImageInfo {
+    struct RTG3DResourceInfo image;
+    ULONG redOnly;
 };
 
 struct RTG3DTransfer {
