@@ -28,6 +28,7 @@
  * bound as the sole attachment via RTG3DTarget.depthStencil. Transfer
  * complete levels as native ULONGs with the depth in the low 16 bits. */
 #define RTG3D_CAP_DEPTH16_IMAGE (1UL << 8)
+#define RTG3D_CAP_DRAWABLE_MSAA4 (1UL << 9)
 
 #define RTG3D_DEFAULT_DRAWABLE 0UL
 
@@ -78,6 +79,15 @@ struct RTG3DOpenInfo {
     struct BitMap* bitmap;
     ULONG modeID;
     ULONG drawableWidth, drawableHeight;
+};
+
+// Set open.size to the extended size. Only the default drawable is
+// multisampled. Present and readback resolve it to ordinary pixels.
+// Check RTG3D_CAP_DRAWABLE_MSAA4 after open, since older providers
+// can accept the prefix without acting on the requested sample count.
+struct RTG3DMultisampleOpenInfo {
+    struct RTG3DOpenInfo open;
+    ULONG samples; // 0 or 1 for single-sample, 4 for four samples per pixel
 };
 
 struct RTG3DCaps {
